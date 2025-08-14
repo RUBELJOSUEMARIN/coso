@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz de IA MLM — 10 preguntas</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#111827ee;
+      --ink:#e5e7eb;
+      --muted:#9ca3af;
+      --accent:#22c55e;
+      --warn:#f59e0b;
+      --error:#ef4444;
+      --primary:#38bdf8;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 800px at 10% 0%, #0b1226, var(--bg));
+      color:var(--ink);
+      display:grid; place-items:center;
+      padding:20px;
+    }
+    .app{width:min(980px, 100%);
+      background:linear-gradient(180deg, #0b1226cc, #0b1226aa), url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="%2300f"/><stop offset="1" stop-color="%230ff"/></linearGradient></defs><g fill="none" stroke="%2333aaff22"><path d="M0 50h400M0 100h400M0 150h400M0 200h400M0 250h400M0 300h400"/><path d="M50 0v400M100 0v400M150 0v400M200 0v400M250 0v400M300 0v400"/></g></svg>') center/cover no-repeat; 
+      border:1px solid #1f2937; border-radius: var(--radius); box-shadow:var(--shadow); overflow:hidden}
+    header{padding:24px 22px 14px; border-bottom:1px solid #1f2937; background:#0b1226aa; backdrop-filter:blur(6px)}
+    header h1{margin:0; font-size: clamp(22px, 2.6vw, 30px);} 
+    header p{margin:6px 0 0; color:var(--muted)}
+
+    .wrap{display:grid; grid-template-columns: 260px 1fr; gap:18px; padding:18px}
+    @media (max-width: 860px){ .wrap{grid-template-columns:1fr} }
+
+    .side{background:#0b122680; border:1px solid #1f2937; border-radius:var(--radius); padding:16px}
+    .card{background:#0b1226aa; border:1px solid #1f2937; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow)}
+
+    .progress{height:12px; background:#111827; border-radius:999px; overflow:hidden; border:1px solid #1f2937}
+    .bar{height:100%; width:0; background:linear-gradient(90deg, var(--primary), #10b981); transition:width .35s ease}
+
+    .qTitle{font-size:20px; margin:0 0 10px;}
+    .qText{font-size:18px; margin:0 0 12px; line-height:1.4}
+
+    .choices{display:grid; gap:10px}
+    .choice{display:flex; align-items:center; gap:10px; border:1px solid #1f2937; border-radius:14px; padding:12px; cursor:pointer; background:#0b1226}
+    .choice input{transform:scale(1.25)}
+
+    textarea, input[type="text"]{
+      width:100%; background:#0b1226; color:var(--ink); border:1px solid #1f2937; border-radius:14px; padding:12px; min-height:82px; font-size:16px; resize:vertical
+    }
+
+    .actions{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap}
+    button{
+      background:var(--primary); color:#042033; border:0; padding:12px 16px; border-radius:14px; font-weight:700; cursor:pointer; box-shadow:var(--shadow); transition:.2s transform ease
+    }
+    button:hover{transform:translateY(-2px)}
+    .ghost{background:#0b1226; color:var(--ink); border:1px solid #1f2937}
+
+    .feedback{margin-top:12px; padding:10px 12px; border-radius:12px; border:1px solid #1f2937}
+    .ok{background:#052b1a; border-color:#064e3b; color:#d1fae5}
+    .bad{background:#3b0a0a; border-color:#7f1d1d; color:#fee2e2}
+    .tip{background:#1f2937; color:#e5e7eb}
+
+    .pill{display:inline-block; padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid #1f2937; background:#0b1226; color:var(--muted)}
+    .mini{font-size:12px; color:var(--muted)}
+
+    .footer{padding:16px; border-top:1px solid #1f2937; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>🤖 Quiz sobre el modelo MLM — 10 preguntas</h1>
+      <p>5 preguntas abiertas + 5 de opción múltiple. Aprende sobre Masked Language Models ✨</p>
+    </header>
+
+    <div class="wrap">
+      <aside class="side">
+        <div style="display:grid; gap:12px">
+          <div>
+            <div class="mini">Progreso</div>
+            <div class="progress"><div class="bar" id="bar"></div></div>
+            <div class="mini" id="stepText" style="margin-top:6px">Pregunta 1 de 10</div>
+          </div>
+          <div>
+            <div class="mini">Puntaje</div>
+            <div class="pill"><span id="score">0</span> / 10</div>
+          </div>
+          <div>
+            <div class="mini">Consejo</div>
+            <div class="pill">Piensa en ejemplos claros. 🧠</div>
+          </div>
+          <button id="btnReset" class="ghost">Reiniciar</button>
+          <details>
+            <summary class="mini">Modo maestro</summary>
+            <div id="answerPeek" class="mini"></div>
+          </details>
+        </div>
+      </aside>
+
+      <main class="card" id="main"></main>
+    </div>
+
+    <div class="footer">
+      <div class="mini">Hecho con ❤️ para aprender sobre IA MLM.</div>
+      <div class="mini">Autor: Tú ✨</div>
+    </div>
+  </div>
+
+  <script>
+    const norm = s => (s||'').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+      .replace(/[^a-z0-9ñáéíóúü\s]/g,' ')
+      .replace(/\s+/g,' ').trim();
+
+    const QUESTIONS = [
+      {id:1,type:'open',title:'Pregunta 1',text:'¿Qué significa la sigla “MLM” en IA?',keywordsAny:[['masked language model','modelo de lenguaje enmascarado']],fullCreditRule:'any',tip:'Sirve para predecir palabras ocultas.'},
+      {id:2,type:'open',title:'Pregunta 2',text:'Menciona un ejemplo de aplicación donde se use un MLM.',keywordsAny:[["autocorrector"],["traduccion","traducción"],["completado","texto"],["chatbot"],["buscador"]],fullCreditRule:'any',tip:'Herramientas que predicen o completan frases.'},
+      {id:3,type:'open',title:'Pregunta 3',text:'Explica con tus palabras qué hace un MLM.',keywordsAny:[["predecir","palabra"],["oculta","enmascarada"],["texto"],["contexto"]],fullCreditRule:'any',tip:'Adivinar la palabra que falta.'},
+      {id:4,type:'open',title:'Pregunta 4',text:'Escribe un beneficio y un riesgo de usar un MLM.',keywordsGrouped:{beneficio:["rapido","eficiente","entender","idiomas","mejora","comunicacion","prediccion","aprendizaje"],riesgo:["sesgo","privacidad","malinterpretar","error","desinformacion","adiccion"]},fullCreditRule:'bothGroups',tip:'Algo bueno y algo a cuidar.'},
+      {id:5,type:'open',title:'Pregunta 5',text:'Menciona un tipo de dato que NO deberías dar a un sistema basado en MLM.',keywordsAny:[["contrasena","contraseña"],["direccion","dirección"],["telefono","teléfono"],["documento","cedula","cédula"],["tarjeta"],["ubicacion","ubicación"],["colegio"]],fullCreditRule:'any',tip:'Datos personales y privados.'},
+      {id:6,type:'mcq',title:'Pregunta 6',text:'¿Qué hace un MLM?',choices:['Traduce imágenes','Predice palabras ocultas','Ordena números'],correct:1,explain:'Predice palabras ocultas usando el contexto.'},
+      {id:7,type:'mcq',title:'Pregunta 7',text:'¿En qué tarea se usan mucho los MLM?',choices:['Predicción de palabras','Control de semáforos','Medir temperatura'],correct:0,explain:'Se usan para completar texto y traducir.'},
+      {id:8,type:'mcq',title:'Pregunta 8',text:'En entrenamiento de un MLM, “enmascarar” significa…',choices:['Esconder parte del texto','Poner una máscara','Borrar texto'],correct:0,explain:'Reemplazar una palabra para que el modelo la prediga.'},
+      {id:9,type:'mcq',title:'Pregunta 9',text:'Un riesgo de usar MLM es…',choices:['Que se canse','Reproduzca sesgos','Gaste energía'],correct:1,explain:'Puede repetir sesgos de sus datos.'},
+      {id:10,type:'mcq',title:'Pregunta 10',text:'Si un MLM da una predicción dudosa, lo mejor es…',choices:['Confiar siempre','Verificar con otras fuentes','Ignorar'],correct:1,explain:'Siempre verificar y pensar críticamente.'}
+    ];
+
+    let idx=0,score=0,answered=Array(QUESTIONS.length).fill(false);
+    const main=document.getElementById('main'),bar=document.getElementById('bar'),scoreEl=document.getElementById('score'),stepText=document.getElementById('stepText'),peek=document.getElementById('answerPeek');
+
+    function updateProgress(){
+      const pct=(answered.filter(Boolean).length/QUESTIONS.length)*100;
+      bar.style.width=pct+'%';
+      stepText.textContent=`Pregunta ${idx+1} de ${QUESTIONS.length}`;
+      scoreEl.textContent=score;
+      peek.innerHTML=`<pre>${QUESTIONS.map(q=>q.type==='mcq'?`#${q.id}: ${String.fromCharCode(65+q.correct)}`:q.fullCreditRule==='bothGroups'?`#${q.id}: beneficio + riesgo`:`#${q.id}: ${q.keywordsAny?.flat(1).slice(0,5).join(', ')}…`).join('\n')}</pre>`;
+    }
+
+    function render(){
+      const q=QUESTIONS[idx],isLast=idx===QUESTIONS.length-1;updateProgress();
+      let html=`<h2 class="qTitle">${q.title}</h2><p class="qText">${q.text}</p>`;
+      if(q.type==='open'){
+        html+=`<label class="mini">Respuesta:</label><textarea id="ans"></textarea>`;
+      } else {
+        html+=`<div class="choices">`+q.choices.map((c,i)=>`<label class="choice"><input type="radio" name="opt" value="${i}"><strong>${String.fromCharCode(65+i)}.</strong> ${c}</label>`).join('')+`</div>`;
+      }
+      html+=`<div class="actions"><button id="btnCheck">Comprobar</button><button id="btnNext" class="ghost" ${answered[idx]?'':'disabled'}>${isLast?'Terminar':'Siguiente'}</button></div><div id="fb" class="feedback tip">Consejo: ${q.tip||''}</div>`;
+      main.innerHTML=html;
+      document.getElementById('btnCheck').onclick=()=>check();
+      document.getElementById('btnNext').onclick=()=>next();
+    }
+
+    function check(){
+      if(answered[idx]){next();return;}
+      const q=QUESTIONS[idx];let ok=false,message='';
+      if(q.type==='mcq'){
+        const sel=document.querySelector('input[name="opt"]:checked');
+        if(!sel){showFB('bad','Elige una opción');return;}
+        ok=Number(sel.value)===q.correct;
+        message=ok?'¡Correcto!':`No es correcto. Respuesta: ${String.fromCharCode(65+q.correct)}. ${q.choices[q.correct]}.`;
+        if(!ok) message+=`\nPista: ${q.explain}`;
+      }
+      if(q.type==='open'){
+        const val=norm(document.getElementById('ans').value);
+        if(!val){showFB('bad','Escribe tu respuesta');return;}
+        if(q.fullCreditRule==='bothGroups'&&q.keywordsGrouped){
+          const hasB=q.keywordsGrouped.beneficio.some(k=>val.includes(k));
+          const hasR=q.keywordsGrouped.riesgo.some(k=>val.includes(k));
+          ok=hasB&&hasR;
+          message=ok?'¡Bien!':'Debes incluir beneficio y riesgo.';
+        } else if(q.keywordsAny){
+          ok=q.keywordsAny.some(g=>g.some(k=>val.includes(k)));
+          message=ok?'¡Buen ejemplo!':'Revisa tu respuesta.';
+        }
+      }
+      if(ok) score++;
+      answered[idx]=true;
+      showFB(ok?'ok':'bad',message+(q.explain?`\nNota: ${q.explain}`:''));
+      updateProgress();
+      document.getElementById('btnNext').disabled=false;
+    }
+
+    function showFB(kind,text){const fb=document.getElementById('fb');fb.className=`feedback ${kind}`;fb.textContent=text;}
+    function next(){if(idx<QUESTIONS.length-1){idx++;render();}else{finish();}}
+    function finish(){
+      updateProgress();
+      const pct=Math.round((score/QUESTIONS.length)*100),emoji=pct===100?'🌟':pct>=80?'🎉':pct>=60?'👍':'💪',color=pct>=70?'ok':'bad';
+      main.innerHTML=`<h2>Resultado final</h2><p>Puntaje: <strong>${score}/${QUESTIONS.length}</strong> (${pct}%) ${emoji}</p><div id="fb" class="feedback ${color}">${pct>=70?'¡Excelente!':'Buen intento, repasa y vuelve a jugar.'}</div><h3>Respuestas</h3><ol>${QUESTIONS.map((q,i)=>q.type==='mcq'?`<li>${q.text}<br><span class="mini">Correcta: ${String.fromCharCode(65+q.correct)}. ${q.choices[q.correct]}</span></li>`:`<li>${q.text}</li>`).join('')}</ol><button id="again">Jugar de nuevo</button>`;
+      document.getElementById('again').onclick=resetAll;
+    }
+    function resetAll(){idx=0;score=0;answered=Array(QUESTIONS.length).fill(false);render();}
+    document.getElementById('btnReset').onclick=resetAll;
+    render();
+  </script>
+</body>
+</html>
